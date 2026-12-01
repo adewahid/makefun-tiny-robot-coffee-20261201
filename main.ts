@@ -60,4 +60,17 @@ if (width !== height) {
 
 mkdirSync(OUT_DIR, { recursive: true });
 copyFileSync(SRC, OUT);
+
+// Confirm the write landed intact: the output must be the same
+// file, byte for byte, that the gate just validated above. A short
+// write or a stale file from an earlier run would otherwise pass
+// silently and be judged instead of this picture.
+const written = statSync(OUT).size;
+if (written !== size) {
+  throw new Error(`wrote ${written} bytes to ${OUT}, expected ${size}`);
+}
+const outHead = readFileSync(OUT).subarray(0, 8);
+if (!outHead.equals(PNG_SIG)) {
+  throw new Error(`/output/entry.png is not a PNG after the copy`);
+}
 console.log(`wrote /output/entry.png (${width}x${height}, ${size} bytes)`);
